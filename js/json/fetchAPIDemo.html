@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fetch API & JSON - Mikail Lekesiz</title>
+    <style>
+        /* 
+         * Démonstration Fetch API et JSON
+         * Auteur: Mikail Lekesiz
+         * Formation: LP DWCA 2025
+         */
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s ease, transform 0.1s ease;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .users-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .user-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .user-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: block;
+        }
+        
+        .user-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .user-info {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        
+        .user-info p {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .icon {
+            font-size: 1.2em;
+        }
+        
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c33;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .json-display {
+            background: #2c3e50;
+            color: #2ecc71;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 30px;
+        }
+        
+        pre {
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌐 Fetch API & JSON</h1>
+            <p class="subtitle">Démonstration d'appels API avec JavaScript - Par Mikail Lekesiz (LP DWCA 2025)</p>
+        </header>
+        
+        <div class="controls">
+            <button onclick="fetchUsers()">📥 Charger des Utilisateurs</button>
+            <button onclick="fetchPosts()">📝 Charger des Posts</button>
+            <button onclick="fetchTodos()">✅ Charger des Todos</button>
+            <button onclick="clearData()">🗑️ Effacer</button>
+        </div>
+        
+        <div id="content"></div>
+        
+        <div id="jsonDisplay" class="json-display" style="display: none;">
+            <h3 style="color: white; margin-bottom: 15px;">📋 Données JSON brutes:</h3>
+            <pre id="jsonContent"></pre>
+        </div>
+    </div>
+    
+    <script>
+        /**
+         * Démonstration Fetch API et manipulation JSON
+         * Auteur: Mikail Lekesiz
+         * Formation: LP DWCA 2025
+         * 
+         * Données personnalisées pour la démonstration
+         */
+        
+        // Données locales (simulant une API)
+        const LOCAL_DATA = {
+            users: [
+                {
+                    id: 1,
+                    name: "Mikail Lekesiz",
+                    username: "lekesiz",
+                    email: "mikail.lekesiz@etu.unistra.fr",
+                    phone: "+33 6 12 34 56 78",
+                    company: { name: "Netz Informatique" },
+                    website: "portfolio.lekesiz.fr",
+                    address: { city: "Strasbourg" }
+                },
+                {
+                    id: 2,
+                    name: "Mickael Hoffer",
+                    username: "hoffer",
+                    email: "mickael.hoffer@etu.unistra.fr",
+                    phone: "+33 6 23 45 67 89",
+                    company: { name: "WebDev Solutions" },
+                    website: "portfolio.mickael-hoffer.fr",
+                    address: { city: "Sélestat" }
+                },
+                {
+                    id: 3,
+                    name: "Thomas Dubois",
+                    username: "tdubois",
+                    email: "thomas.dubois@etu.unistra.fr",
+                    phone: "+33 6 34 56 78 90",
+                    company: { name: "Cloud Innovations" },
+                    website: "thomas-dubois.tech",
+                    address: { city: "Lyon" }
+                },
+                {
+                    id: 4,
+                    name: "Emma Bernard",
+                    username: "ebernard",
+                    email: "emma.bernard@etu.unistra.fr",
+                    phone: "+33 6 45 67 89 01",
+                    company: { name: "AI Research Lab" },
+                    website: "emma-bernard.ai",
+                    address: { city: "Toulouse" }
+                },
+                {
+                    id: 5,
+                    name: "Lucas Petit",
+                    username: "lpetit",
+                    email: "lucas.petit@etu.unistra.fr",
+                    phone: "+33 6 56 78 90 12",
+                    company: { name: "DevOps Pro" },
+                    website: "lucas-petit.io",
+                    address: { city: "Marseille" }
+                },
+                {
+                    id: 6,
+                    name: "Léa Moreau",
+                    username: "lmoreau",
+                    email: "lea.moreau@etu.unistra.fr",
+                    phone: "+33 6 67 89 01 23",
+                    company: { name: "Design Studio" },
+                    website: "lea-moreau.design",
+                    address: { city: "Bordeaux" }
+                }
+            ],
+            posts: [
+                {
+                    id: 1,
+                    userId: 1,
+                    title: "Développement de l'application To-Do-List",
+                    body: "Aujourd'hui, j'ai finalisé le développement de l'application To-Do-List avec localStorage. L'interface est responsive et moderne, avec un système de filtres et de statistiques en temps réel. Le projet démontre une maîtrise complète du JavaScript vanilla."
+                },
+                {
+                    id: 2,
+                    userId: 1,
+                    title: "Apprentissage du format JSON",
+                    body: "Le format JSON est essentiel pour le développement web moderne. J'ai créé des structures de données complexes avec des relations Primary Key / Foreign Key. La manipulation avec parse() et stringify() est maintenant claire."
+                },
+                {
+                    id: 3,
+                    userId: 1,
+                    title: "Intégration de l'API Fetch",
+                    body: "L'API Fetch permet de récupérer des données de manière asynchrone. J'ai implémenté des appels API avec gestion d'erreurs, loading states et affichage dynamique des résultats. Les Promises et async/await sont très puissants."
+                },
+                {
+                    id: 4,
+                    userId: 2,
+                    title: "Formation LP DWCA 2025",
+                    body: "La formation Licence Professionnelle Développeur Web et Conception d'Applications est très complète. Nous apprenons HTML, CSS, JavaScript, PHP et les bonnes pratiques du développement web moderne."
+                },
+                {
+                    id: 5,
+                    userId: 2,
+                    title: "Projet de fin d'études",
+                    body: "Pour mon projet de fin d'études, je développe une application web complète avec React et Node.js. L'architecture REST API et la gestion d'état avec Redux sont au cœur du projet."
+                },
+                {
+                    id: 6,
+                    userId: 3,
+                    title: "DevOps et Cloud Computing",
+                    body: "Le DevOps est essentiel pour le déploiement moderne. J'ai appris Docker, Kubernetes et CI/CD avec GitHub Actions. L'automatisation des déploiements améliore considérablement la productivité."
+                },
+                {
+                    id: 7,
+                    userId: 3,
+                    title: "Infrastructure as Code",
+                    body: "Terraform permet de gérer l'infrastructure cloud de manière déclarative. J'ai déployé plusieurs environnements sur AWS et Azure avec des configurations reproductibles et versionnées."
+                },
+                {
+                    id: 8,
+                    userId: 4,
+                    title: "Intelligence Artificielle et Machine Learning",
+                    body: "Le Machine Learning transforme le développement web. J'ai intégré des modèles de prédiction dans une application Flask. TensorFlow et scikit-learn sont des outils puissants pour l'IA."
+                },
+                {
+                    id: 9,
+                    userId: 4,
+                    title: "Traitement du langage naturel",
+                    body: "Le NLP (Natural Language Processing) ouvre de nouvelles possibilités. J'ai développé un chatbot avec des transformers et BERT. Les résultats sont impressionnants pour la compréhension du contexte."
+                },
+                {
+                    id: 10,
+                    userId: 5,
+                    title: "Sécurité des applications web",
+                    body: "La sécurité est primordiale dans le développement web. J'ai étudié OWASP Top 10, implémenté JWT pour l'authentification et sécurisé les API avec OAuth 2.0. La protection des données utilisateurs est essentielle."
+                }
+            ],
+            todos: [
+                {
+                    id: 1,
+                    userId: 1,
+                    title: "Finaliser le projet LP DWCA",
+                    completed: false
+                },
+                {
+                    id: 2,
+                    userId: 1,
+                    title: "Compléter les exercices JSON",
+                    completed: true
+                },
+                {
+                    id: 3,
+                    userId: 1,
+                    title: "Développer l'application To-Do-List",
+                    completed: true
+                },
+                {
+                    id: 4,
+                    userId: 1,
+                    title: "Créer la structure SP pour le cours",
+                    completed: true
+                },
+                {
+                    id: 5,
+                    userId: 1,
+                    title: "Mettre à jour le portfolio",
+                    completed: false
+                },
+                {
+                    id: 6,
+                    userId: 2,
+                    title: "Apprendre React et Redux",
+                    completed: false
+                },
+                {
+                    id: 7,
+                    userId: 2,
+                    title: "Étudier les design patterns",
+                    completed: true
+                },
+                {
+                    id: 8,
+                    userId: 3,
+                    title: "Configurer Docker pour le projet",
+                    completed: true
+                },
+                {
+                    id: 9,
+                    userId: 3,
+                    title: "Déployer sur Kubernetes",
+                    completed: false
+                },
+                {
+                    id: 10,
+                    userId: 4,
+                    title: "Entraîner un modèle ML",
+                    completed: true
+                },
+                {
+                    id: 11,
+                    userId: 4,
+                    title: "Optimiser les performances du modèle",
+                    completed: false
+                },
+                {
+                    id: 12,
+                    userId: 5,
+                    title: "Audit de sécurité de l'application",
+                    completed: false
+                },
+                {
+                    id: 13,
+                    userId: 5,
+                    title: "Implémenter l'authentification JWT",
+                    completed: true
+                },
+                {
+                    id: 14,
+                    userId: 6,
+                    title: "Créer les maquettes UI/UX",
+                    completed: true
+                },
+                {
+                    id: 15,
+                    userId: 6,
+                    title: "Développer le design system",
+                    completed: false
+                },
+                {
+                    id: 16,
+                    userId: 1,
+                    title: "Préparer la présentation finale",
+                    completed: false
+                },
+                {
+                    id: 17,
+                    userId: 2,
+                    title: "Rédiger la documentation technique",
+                    completed: false
+                },
+                {
+                    id: 18,
+                    userId: 3,
+                    title: "Configurer le monitoring",
+                    completed: true
+                },
+                {
+                    id: 19,
+                    userId: 4,
+                    title: "Publier l'article sur le blog",
+                    completed: false
+                },
+                {
+                    id: 20,
+                    userId: 5,
+                    title: "Participer au hackathon",
+                    completed: true
+                }
+            ]
+        };
+        
+        // Fonction pour afficher le loading
+        function showLoading() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Chargement des données...</p>
+                </div>
+            `;
+        }
+        
+        // Fonction pour afficher les erreurs
+        function showError(message) {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="error">
+                    <h2>❌ Erreur</h2>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+        
+        // Fonction pour afficher le JSON brut
+        function displayJSON(data) {
+            const jsonDisplay = document.getElementById('jsonDisplay');
+            const jsonContent = document.getElementById('jsonContent');
+            jsonContent.textContent = JSON.stringify(data, null, 2);
+            jsonDisplay.style.display = 'block';
+        }
+        
+        // Simuler un délai de chargement (comme une vraie API)
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        // Charger des utilisateurs
+        async function fetchUsers() {
+            showLoading();
+            
+            try {
+                // Simuler un appel API avec délai
+                await delay(800);
+                
+                const users = LOCAL_DATA.users;
+                displayUsers(users);
+                displayJSON(users);
+                
+                console.log('Utilisateurs chargés:', users);
+            } catch (error) {
+                showError(`Erreur lors du chargement: ${error.message}`);
+                console.error('Erreur:', error);
+            }
+        }
+        
+        // Afficher les utilisateurs
+        function displayUsers(users) {
+            const content = document.getElementById('content');
+            
+            const html = `
+                <div class="users-grid">
+                    ${users.map(user => `
+                        <div class="user-card">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${user.id}" 
+                                 alt="${user.name}" 
+                                 class="user-avatar">
+                            <div class="user-name">${user.name}</div>
+                            <div class="user-info">
+                                <p><span class="icon">👤</span> @${user.username}</p>
+                                <p><span class="icon">📧</span> ${user.email}</p>
+                                <p><span class="icon">📱</span> ${user.phone}</p>
+                                <p><span class="icon">🏢</span> ${user.company.name}</p>
+                                <p><span class="icon">🌐</span> ${user.website}</p>
+                                <p><span class="icon">📍</span> ${user.address.city}</p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+        
+        // Charger des posts
+        async function fetchPosts() {
+            showLoading();
+            
+            try {
+                await delay(800);
+                
+                const posts = LOCAL_DATA.posts;
+                displayPosts(posts);
+                displayJSON(posts);
+                
+                console.log('Posts chargés:', posts);
+            } catch (error) {
+                showError(`Erreur lors du chargement: ${error.message}`);
+            }
+        }
+        
+        // Afficher les posts
+        function displayPosts(posts) {
+            const content = document.getElementById('content');
+            
+            const html = `
+                <div class="users-grid">
+                    ${posts.map(post => `
+                        <div class="user-card">
+                            <div class="user-name">📝 Post #${post.id}</div>
+                            <div class="user-info">
+                                <p style="font-weight: bold; color: #2c3e50; margin-bottom: 10px;">
+                                    ${post.title}
+                                </p>
+                                <p style="text-align: justify;">
+                                    ${post.body}
+                                </p>
+                                <p style="margin-top: 10px;">
+                                    <span class="icon">👤</span> User ID: ${post.userId}
+                                </p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+        
+        // Charger des todos
+        async function fetchTodos() {
+            showLoading();
+            
+            try {
+                await delay(800);
+                
+                const todos = LOCAL_DATA.todos;
+                displayTodos(todos);
+                displayJSON(todos);
+                
+                console.log('Todos chargés:', todos);
+            } catch (error) {
+                showError(`Erreur lors du chargement: ${error.message}`);
+            }
+        }
+        
+        // Afficher les todos
+        function displayTodos(todos) {
+            const content = document.getElementById('content');
+            
+            const html = `
+                <div class="users-grid">
+                    ${todos.map(todo => `
+                        <div class="user-card">
+                            <div class="user-name">
+                                ${todo.completed ? '✅' : '⏳'} Todo #${todo.id}
+                            </div>
+                            <div class="user-info">
+                                <p style="font-weight: bold; color: ${todo.completed ? '#2ecc71' : '#e74c3c'};">
+                                    ${todo.title}
+                                </p>
+                                <p style="margin-top: 10px;">
+                                    <span class="icon">👤</span> User ID: ${todo.userId}
+                                </p>
+                                <p>
+                                    <span class="icon">📊</span> 
+                                    Status: ${todo.completed ? 'Terminé' : 'En cours'}
+                                </p>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+        
+        // Effacer les données
+        function clearData() {
+            document.getElementById('content').innerHTML = '';
+            document.getElementById('jsonDisplay').style.display = 'none';
+            console.log('Données effacées');
+        }
+        
+        // Log initial
+        console.log('='.repeat(50));
+        console.log('Fetch API & JSON Demo');
+        console.log('Auteur: Mikail Lekesiz');
+        console.log('Formation: LP DWCA 2025');
+        console.log('Données: Locales (personnalisées)');
+        console.log('='.repeat(50));
+    </script>
+</body>
+</html>
+
